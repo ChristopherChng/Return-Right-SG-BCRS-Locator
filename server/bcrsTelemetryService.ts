@@ -320,7 +320,36 @@ interface TelemetryCache {
 }
 
 let telemetryCache: TelemetryCache | null = null;
-const sessionDepositDelta: Record<string, { plastic: number; metal: number }> = {};
+const sessionDepositDelta = new Map<string, { plastic: number; metal: number }>();
+
+/**
+ * Validates that the configured upstream BCRS base URL uses HTTPS and targets a public host
+ * (blocking loopback, link-local metadata, and private network addresses).
+ *
+ * @param rawUrl - Candidate upstream base URL string.
+ * @returns True when the URL is safe to query.
+ */
+function isSafePublicUpstreamUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host === '169.254.169.254' ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Infers the Singapore planning region from a WGS-84 coordinate pair.
@@ -491,6 +520,12 @@ async function attemptUpstreamBcrsFetch(): Promise<{
   });
 
   const base = APP_CONFIG.bcrs.upstreamBaseUrl.replace(/\/+$/, '');
+  if (!isSafePublicUpstreamUrl(base)) {
+    return {
+      machines: null,
+      statusNote: 'Upstream BCRS URL rejected by host policy — using verified Singapore dataset',
+    };
+  }
   for (const pathSegment of APP_CONFIG.bcrs.upstreamCandidatePaths) {
     const targetUrl = `${base}${pathSegment}`;
     const controller = new AbortController();
@@ -554,7 +589,7 @@ function buildCuratedSingaporeMachines(): BcrsMachine[] {
   const nowIso = new Date().toISOString();
 
   return CURATED_SG_MACHINES.map((seed) => {
-    const delta = sessionDepositDelta[seed.id] ?? { plastic: 0, metal: 0 };
+    const delta = sessionDepositDelta.get(seed.id) ?? { plastic: 0, metal: 0 };
     const extraPlasticPct = (delta.plastic / seed.plasticMaxCapacity) * 100;
     const extraMetalPct = (delta.metal / seed.metalMaxCapacity) * 100;
 
@@ -605,11 +640,11 @@ function buildCuratedSingaporeMachines(): BcrsMachine[] {
 function applySessionDepositDeltas(machines: BcrsMachine[]): BcrsMachine[] {
   logFunctionCall('applySessionDepositDeltas', {
     machineCount: machines.length,
-    deltaMachineCount: Object.keys(sessionDepositDelta).length,
+    deltaMachineCount: sessionDepositDelta.size,
   });
 
   return machines.map((m) => {
-    const delta = sessionDepositDelta[m.id];
+    const delta = sessionDepositDelta.get(m.id);
     if (!delta || m.status === 'maintenance') return m;
 
     const adjustedBottles = Math.max(0, m.estimatedBottlesRemaining - delta.plastic);
@@ -722,11 +757,11 @@ export async function recordMachineDeposit(
   const safePlastic = Math.max(0, Math.min(100, Math.floor(plasticCount)));
   const safeMetal = Math.max(0, Math.min(100, Math.floor(metalCount)));
 
-  const existing = sessionDepositDelta[machineId] ?? { plastic: 0, metal: 0 };
-  sessionDepositDelta[machineId] = {
+  const existing = sessionDepositDelta.get(machineId) ?? { plastic: 0, metal: 0 };
+  sessionDepositDelta.set(machineId, {
     plastic: existing.plastic + safePlastic,
     metal: existing.metal + safeMetal,
-  };
+  });
 
   const feed = await getBcrsMachineFeed(false);
   return feed.machines.find((m) => m.id === machineId) ?? null;

@@ -63,7 +63,7 @@ function registerApiRoutes(app: express.Express): void {
   });
 
   app.post('/api/bcrs/machines/:id/deposit', async (req, res) => {
-    const machineId = req.params.id;
+    const machineId = typeof req.params.id === 'string' ? req.params.id.trim() : '';
     const plasticCount = Number(req.body?.plasticCount ?? 0);
     const metalCount = Number(req.body?.metalCount ?? 0);
     logFunctionCall('POST /api/bcrs/machines/:id/deposit', {
@@ -72,7 +72,12 @@ function registerApiRoutes(app: express.Express): void {
       metalCount,
     });
 
-    if (!machineId || (plasticCount <= 0 && metalCount <= 0)) {
+    if (
+      !/^[a-zA-Z0-9_-]{1,64}$/.test(machineId) ||
+      !Number.isFinite(plasticCount) ||
+      !Number.isFinite(metalCount) ||
+      (plasticCount <= 0 && metalCount <= 0)
+    ) {
       res.status(400).json({ error: 'Provide a valid machine ID and at least 1 bottle or can.' });
       return;
     }
@@ -114,14 +119,15 @@ function registerApiRoutes(app: express.Express): void {
       const claimResult = await processBcrsReceiptWithAi(cleanBase64, mimeType);
       res.json(claimResult);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to process receipt with AI.';
+      const rawMessage = error instanceof Error ? error.message : 'Failed to process receipt with AI.';
       const statusCode =
-        message.includes('PERMISSION_DENIED') || message.includes('403')
+        rawMessage.includes('PERMISSION_DENIED') || rawMessage.includes('403')
           ? 403
-          : message.includes('RESOURCE_EXHAUSTED') || message.includes('429')
+          : rawMessage.includes('RESOURCE_EXHAUSTED') || rawMessage.includes('429')
             ? 429
             : 500;
-      res.status(statusCode).json({ error: message });
+      const safeMessage = rawMessage.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED]');
+      res.status(statusCode).json({ error: safeMessage });
     }
   });
 }
@@ -139,6 +145,7 @@ async function startServer(): Promise<void> {
   app.use(express.json({ limit: APP_CONFIG.server.jsonPayloadLimit }));
 
   registerApiRoutes(app);
+  app.use(express.static(path.resolve(__dirname, 'public')));
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');

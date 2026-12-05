@@ -20,12 +20,63 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
 import { logFunctionCall } from './utils/logger.ts';
 
+interface FirebaseAppletConfig {
+  projectId: string;
+  appId: string;
+  apiKey: string;
+  authDomain: string;
+  firestoreDatabaseId?: string;
+  storageBucket?: string;
+  messagingSenderId?: string;
+  measurementId?: string;
+}
+
+/**
+ * Resolves Firebase web configuration from `VITE_FIREBASE_*` environment variables first,
+ * falling back to the local git-ignored `firebase-applet-config.json` when present.
+ * This keeps real API keys out of GitHub while preserving seamless local and AI Studio runs.
+ *
+ * @returns Normalized Firebase client configuration object.
+ */
+function resolveFirebaseConfig(): FirebaseAppletConfig {
+  const localModules = import.meta.glob<{ default: FirebaseAppletConfig }>(
+    '../firebase-applet-config.json',
+    { eager: true },
+  );
+  const localConfig = localModules['../firebase-applet-config.json']?.default;
+
+  return {
+    apiKey: (import.meta.env.VITE_FIREBASE_API_KEY as string | undefined) || localConfig?.apiKey || '',
+    authDomain:
+      (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) ||
+      localConfig?.authDomain ||
+      '',
+    projectId:
+      (import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined) ||
+      localConfig?.projectId ||
+      '',
+    storageBucket:
+      (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined) ||
+      localConfig?.storageBucket ||
+      '',
+    messagingSenderId:
+      (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined) ||
+      localConfig?.messagingSenderId ||
+      '',
+    appId: (import.meta.env.VITE_FIREBASE_APP_ID as string | undefined) || localConfig?.appId || '',
+    firestoreDatabaseId:
+      (import.meta.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID as string | undefined) ||
+      localConfig?.firestoreDatabaseId ||
+      '(default)',
+  };
+}
+
+const firebaseConfig = resolveFirebaseConfig();
 const app = initializeApp(firebaseConfig);
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || '(default)');
 export const auth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
 googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
