@@ -1,0 +1,6 @@
+{
+  "name": "ReturnRight SG",
+  "description": "Singapore BCRS reverse vending machine locator with live bottle capacity estimates, tourist-friendly kopitiam QR wallet, and automated AI receipt claim processing.",
+  "requestFramePermissions": ["geolocation", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

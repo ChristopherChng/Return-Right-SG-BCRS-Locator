@@ -1,0 +1,355 @@
+{
+  "entities": {
+    "UserAccountProgress": {
+      "title": "UserAccountProgress",
+      "description": "Private owner-only user profile, accessibility preference, Eco Coins progress, Daily Tasks counters, and virtual wallet state stored per signed-in Google account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Private verified Google account email address (PII, owner-only)."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "description": "User-customized display name shown in profile and Singapore rankings."
+        },
+        "avatarId": {
+          "type": "string",
+          "enum": ["merlion", "otter", "hornbill", "explorer", "ahgong", "ahma"],
+          "description": "Selected Singapore eco character avatar mascot."
+        },
+        "avatarBg": {
+          "type": "string",
+          "enum": ["emerald", "amber", "sky", "rose", "teal", "coral"],
+          "description": "Selected avatar background color theme."
+        },
+        "avatarAccessory": {
+          "type": "string",
+          "enum": ["none", "eco_cap", "sun_hat", "star_glasses", "flower_crown", "hero_cape"],
+          "description": "Selected avatar accessory or headwear."
+        },
+        "region": {
+          "type": "string",
+          "enum": ["Central", "East", "West", "North", "North-East"],
+          "description": "User home region in Singapore."
+        },
+        "neighbourhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Singapore neighbourhood or estate label."
+        },
+        "easyReadMode": {
+          "type": "boolean",
+          "description": "Enables larger text and extra-clear contrast for seniors and children."
+        },
+        "walletId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ReturnRight SG virtual wallet identifier."
+        },
+        "balanceSgd": {
+          "type": "number",
+          "description": "Current virtual wallet SGD deposit balance."
+        },
+        "selectedCurrency": {
+          "type": "string",
+          "enum": ["SGD", "USD", "MYR", "EUR", "JPY", "AUD", "GBP", "CNY"],
+          "description": "Preferred tourist home currency display code."
+        },
+        "totalContainersRecycled": {
+          "type": "number",
+          "description": "Cumulative bottles and cans recycled by the user."
+        },
+        "claimedReceiptIds": {
+          "type": "array",
+          "description": "Bounded list (max 50) of settled BCRS paper receipt serial codes."
+        },
+        "ecoCoins": {
+          "type": "number",
+          "description": "Current spendable Eco Coins balance."
+        },
+        "lifetimeEcoCoins": {
+          "type": "number",
+          "description": "Cumulative lifetime Eco Coins determining Recycler Rank Tier."
+        },
+        "totalStepsWalked": {
+          "type": "number",
+          "description": "Cumulative healthy steps walked to BCRS stations."
+        },
+        "totalMetersWalked": {
+          "type": "number",
+          "description": "Cumulative meters walked to BCRS stations."
+        },
+        "completedWalkQuests": {
+          "type": "number",
+          "description": "Total completed Walk-to-Recycle quests."
+        },
+        "dailyDateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Local YYYY-MM-DD date key for daily task counters."
+        },
+        "dailyWalksCompleted": {
+          "type": "number",
+          "description": "Walk quests completed on dailyDateKey."
+        },
+        "dailyContainersRecycled": {
+          "type": "number",
+          "description": "Containers recycled on dailyDateKey."
+        },
+        "dailyStepsWalked": {
+          "type": "number",
+          "description": "Steps walked on dailyDateKey."
+        },
+        "claimedDailyTaskIds": {
+          "type": "array",
+          "description": "Bounded list (max 10) of daily task IDs claimed today."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account progress document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest synced update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "avatarId",
+        "avatarBg",
+        "avatarAccessory",
+        "region",
+        "neighbourhood",
+        "easyReadMode",
+        "walletId",
+        "balanceSgd",
+        "selectedCurrency",
+        "totalContainersRecycled",
+        "claimedReceiptIds",
+        "ecoCoins",
+        "lifetimeEcoCoins",
+        "totalStepsWalked",
+        "totalMetersWalked",
+        "completedWalkQuests",
+        "dailyDateKey",
+        "dailyWalksCompleted",
+        "dailyContainersRecycled",
+        "dailyStepsWalked",
+        "claimedDailyTaskIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RedeemedUserVoucher": {
+      "title": "RedeemedUserVoucher",
+      "description": "Private owner-only redeemed HPB or NTUC FairPrice e-voucher stored under a user account.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique voucher document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "offerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Voucher catalog offer identifier."
+        },
+        "partner": {
+          "type": "string",
+          "enum": ["HPB", "NTUC"],
+          "description": "Partner organization issuing the voucher."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Human-readable voucher title."
+        },
+        "valueSgd": {
+          "type": "number",
+          "description": "SGD value of the voucher."
+        },
+        "voucherCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40,
+          "description": "Unique scannable voucher redemption code."
+        },
+        "paidWith": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "description": "Eco Coins cost description."
+        },
+        "redeemedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when voucher was redeemed."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when voucher expires."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of voucher creation."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "offerId",
+        "partner",
+        "title",
+        "valueSgd",
+        "voucherCode",
+        "paidWith",
+        "redeemedAt",
+        "expiresAt",
+        "createdAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII Singapore local recycling leaderboard record readable by signed-in users and writable only by the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "description": "Public customizable display name."
+        },
+        "avatarId": {
+          "type": "string",
+          "enum": ["merlion", "otter", "hornbill", "explorer", "ahgong", "ahma"],
+          "description": "Public avatar mascot ID."
+        },
+        "avatarBg": {
+          "type": "string",
+          "enum": ["emerald", "amber", "sky", "rose", "teal", "coral"],
+          "description": "Public avatar background color ID."
+        },
+        "avatarAccessory": {
+          "type": "string",
+          "enum": ["none", "eco_cap", "sun_hat", "star_glasses", "flower_crown", "hero_cape"],
+          "description": "Public avatar accessory ID."
+        },
+        "region": {
+          "type": "string",
+          "enum": ["Central", "East", "West", "North", "North-East"],
+          "description": "Singapore region for regional filtering."
+        },
+        "neighbourhood": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Singapore neighbourhood name."
+        },
+        "lifetimeEcoCoins": {
+          "type": "number",
+          "description": "Total lifetime Eco Coins earned."
+        },
+        "totalContainersRecycled": {
+          "type": "number",
+          "description": "Total bottles and cans recycled."
+        },
+        "totalStepsWalked": {
+          "type": "number",
+          "description": "Total healthy steps walked to BCRS stations."
+        },
+        "rankTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Current Recycler Rank Title name."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visibility flag allowing inclusion in Singapore local rankings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when leaderboard entry was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest ranking update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "avatarId",
+        "avatarBg",
+        "avatarAccessory",
+        "region",
+        "neighbourhood",
+        "lifetimeEcoCoins",
+        "totalContainersRecycled",
+        "totalStepsWalked",
+        "rankTitle",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccountProgress" },
+      "description": "Private owner-only user account profile, wallet balance, Eco Coins, and daily task state."
+    },
+    "/users/{userId}/vouchers/{voucherId}": {
+      "schema": { "$ref": "#/entities/RedeemedUserVoucher" },
+      "description": "Private owner-only redeemed HPB and NTUC FairPrice e-vouchers subcollection."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII Singapore local recycling rankings leaderboard."
+    }
+  }
+}

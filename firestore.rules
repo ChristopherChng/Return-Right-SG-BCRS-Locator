@@ -1,0 +1,268 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAvatarId(val) {
+      return val is string && val in ['merlion', 'otter', 'hornbill', 'explorer', 'ahgong', 'ahma'];
+    }
+
+    function isValidAvatarBg(val) {
+      return val is string && val in ['emerald', 'amber', 'sky', 'rose', 'teal', 'coral'];
+    }
+
+    function isValidAvatarAccessory(val) {
+      return val is string && val in ['none', 'eco_cap', 'sun_hat', 'star_glasses', 'flower_crown', 'hero_cape'];
+    }
+
+    function isValidRegion(val) {
+      return val is string && val in ['Central', 'East', 'West', 'North', 'North-East'];
+    }
+
+    function isValidCurrency(val) {
+      return val is string && val in ['SGD', 'USD', 'MYR', 'EUR', 'JPY', 'AUD', 'GBP', 'CNY'];
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 64));
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUserAccountProgress(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'avatarId', 'avatarBg', 'avatarAccessory',
+          'region', 'neighbourhood', 'easyReadMode', 'walletId', 'balanceSgd',
+          'selectedCurrency', 'totalContainersRecycled', 'claimedReceiptIds',
+          'ecoCoins', 'lifetimeEcoCoins', 'totalStepsWalked', 'totalMetersWalked',
+          'completedWalkQuests', 'dailyDateKey', 'dailyWalksCompleted',
+          'dailyContainersRecycled', 'dailyStepsWalked', 'claimedDailyTaskIds',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'avatarId', 'avatarBg', 'avatarAccessory',
+          'region', 'neighbourhood', 'easyReadMode', 'walletId', 'balanceSgd',
+          'selectedCurrency', 'totalContainersRecycled', 'claimedReceiptIds',
+          'ecoCoins', 'lifetimeEcoCoins', 'totalStepsWalked', 'totalMetersWalked',
+          'completedWalkQuests', 'dailyDateKey', 'dailyWalksCompleted',
+          'dailyContainersRecycled', 'dailyStepsWalked', 'claimedDailyTaskIds',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.email == request.auth.token.email
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 32
+        && isValidAvatarId(data.avatarId)
+        && isValidAvatarBg(data.avatarBg)
+        && isValidAvatarAccessory(data.avatarAccessory)
+        && isValidRegion(data.region)
+        && data.neighbourhood is string && data.neighbourhood.size() >= 2 && data.neighbourhood.size() <= 40
+        && data.easyReadMode is bool
+        && data.walletId is string && data.walletId.size() >= 6 && data.walletId.size() <= 32 && data.walletId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.balanceSgd is number && data.balanceSgd >= 0 && data.balanceSgd <= 10000
+        && isValidCurrency(data.selectedCurrency)
+        && data.totalContainersRecycled is number && data.totalContainersRecycled >= 0 && data.totalContainersRecycled <= 1000000
+        && isValidStringList(data.claimedReceiptIds, 50)
+        && data.ecoCoins is number && data.ecoCoins >= 0 && data.ecoCoins <= 10000000
+        && data.lifetimeEcoCoins is number && data.lifetimeEcoCoins >= 0 && data.lifetimeEcoCoins <= 10000000
+        && data.totalStepsWalked is number && data.totalStepsWalked >= 0 && data.totalStepsWalked <= 50000000
+        && data.totalMetersWalked is number && data.totalMetersWalked >= 0 && data.totalMetersWalked <= 50000000
+        && data.completedWalkQuests is number && data.completedWalkQuests >= 0 && data.completedWalkQuests <= 100000
+        && data.dailyDateKey is string && data.dailyDateKey.size() == 10 && data.dailyDateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.dailyWalksCompleted is number && data.dailyWalksCompleted >= 0 && data.dailyWalksCompleted <= 500
+        && data.dailyContainersRecycled is number && data.dailyContainersRecycled >= 0 && data.dailyContainersRecycled <= 5000
+        && data.dailyStepsWalked is number && data.dailyStepsWalked >= 0 && data.dailyStepsWalked <= 500000
+        && isValidStringList(data.claimedDailyTaskIds, 10)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRedeemedVoucher(data, userId, voucherId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'offerId', 'partner', 'title', 'valueSgd',
+          'voucherCode', 'paidWith', 'redeemedAt', 'expiresAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'offerId', 'partner', 'title', 'valueSgd',
+          'voucherCode', 'paidWith', 'redeemedAt', 'expiresAt', 'createdAt'
+        ])
+        && data.id == voucherId
+        && isValidId(data.id)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.offerId is string && data.offerId.size() >= 1 && data.offerId.size() <= 64
+        && data.partner is string && data.partner in ['HPB', 'NTUC']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+        && data.valueSgd is number && data.valueSgd > 0 && data.valueSgd <= 500
+        && data.voucherCode is string && data.voucherCode.size() >= 6 && data.voucherCode.size() <= 40
+        && data.paidWith is string && data.paidWith.size() >= 3 && data.paidWith.size() <= 40
+        && data.redeemedAt is string && data.redeemedAt.size() >= 10 && data.redeemedAt.size() <= 40
+        && data.expiresAt is string && data.expiresAt.size() >= 10 && data.expiresAt.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'avatarId', 'avatarBg', 'avatarAccessory',
+          'region', 'neighbourhood', 'lifetimeEcoCoins', 'totalContainersRecycled',
+          'totalStepsWalked', 'rankTitle', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'avatarId', 'avatarBg', 'avatarAccessory',
+          'region', 'neighbourhood', 'lifetimeEcoCoins', 'totalContainersRecycled',
+          'totalStepsWalked', 'rankTitle', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 32
+        && isValidAvatarId(data.avatarId)
+        && isValidAvatarBg(data.avatarBg)
+        && isValidAvatarAccessory(data.avatarAccessory)
+        && isValidRegion(data.region)
+        && data.neighbourhood is string && data.neighbourhood.size() >= 2 && data.neighbourhood.size() <= 40
+        && data.lifetimeEcoCoins is number && data.lifetimeEcoCoins >= 0 && data.lifetimeEcoCoins <= 10000000
+        && data.totalContainersRecycled is number && data.totalContainersRecycled >= 0 && data.totalContainersRecycled <= 1000000
+        && data.totalStepsWalked is number && data.totalStepsWalked >= 0 && data.totalStepsWalked <= 50000000
+        && data.rankTitle is string && data.rankTitle.size() >= 2 && data.rankTitle.size() <= 40
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection 1: Private Owner-Only User Progress & PII ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccountProgress(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccountProgress(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Profile & Accessibility Customization
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'avatarId', 'avatarBg', 'avatarAccessory',
+            'region', 'neighbourhood', 'easyReadMode', 'updatedAt'
+          ]) ||
+          // Action 2: Recycling, Walking, Wallet & Daily Task Progress Sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'balanceSgd', 'selectedCurrency', 'totalContainersRecycled',
+            'claimedReceiptIds', 'ecoCoins', 'lifetimeEcoCoins',
+            'totalStepsWalked', 'totalMetersWalked', 'completedWalkQuests',
+            'dailyDateKey', 'dailyWalksCompleted', 'dailyContainersRecycled',
+            'dailyStepsWalked', 'claimedDailyTaskIds', 'updatedAt'
+          ]) ||
+          // Action 3: Combined Profile & Progress Sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'avatarId', 'avatarBg', 'avatarAccessory',
+            'region', 'neighbourhood', 'easyReadMode', 'balanceSgd',
+            'selectedCurrency', 'totalContainersRecycled', 'claimedReceiptIds',
+            'ecoCoins', 'lifetimeEcoCoins', 'totalStepsWalked', 'totalMetersWalked',
+            'completedWalkQuests', 'dailyDateKey', 'dailyWalksCompleted',
+            'dailyContainersRecycled', 'dailyStepsWalked', 'claimedDailyTaskIds',
+            'updatedAt'
+          ])
+        );
+      allow delete: if false;
+
+      // Subcollection: Private Redeemed HPB & NTUC FairPrice Vouchers (Master Gate enforced)
+      match /vouchers/{voucherId} {
+        allow get: if isValidId(userId)
+          && isValidId(voucherId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow create: if isValidId(userId)
+          && isValidId(voucherId)
+          && isOwner(userId)
+          && isValidRedeemedVoucher(incoming(), userId, voucherId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // --- Collection 2: Public Non-PII Singapore Local Rankings Leaderboard ---
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId)
+        && isSignedIn()
+        && (resource.data.isPublic == true || resource.data.uid == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.isPublic == true;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/users/$(userId));
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update Public Profile Display & Avatar
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'avatarId', 'avatarBg', 'avatarAccessory',
+            'region', 'neighbourhood', 'isPublic', 'updatedAt'
+          ]) ||
+          // Action 2: Sync Ranking Metrics & Rank Title
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'lifetimeEcoCoins', 'totalContainersRecycled', 'totalStepsWalked',
+            'rankTitle', 'updatedAt'
+          ]) ||
+          // Action 3: Combined Public Profile & Ranking Sync
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'avatarId', 'avatarBg', 'avatarAccessory',
+            'region', 'neighbourhood', 'lifetimeEcoCoins', 'totalContainersRecycled',
+            'totalStepsWalked', 'rankTitle', 'isPublic', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+  }
+}
